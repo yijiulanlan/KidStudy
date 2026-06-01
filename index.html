@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>趣味英语单词闪卡</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+    <style>
+        body {
+            /* 使用可爱的中英文字体 */
+            font-family: 'Quicksand', 'ZCOOL KuaiLe', sans-serif;
+            /* 禁止手机端选中文字和双击放大，提升App般的操作体验 */
+            user-select: none;
+            -webkit-touch-callout: none;
+            /* 防止微信上下滑动出现黑边 */
+            overflow: hidden;
+            touch-action: pan-y;
+        }
+        
+        /* 核心：动态视口高度，确保手机端一屏展示，不被底部导航栏遮挡 */
+        .app-container {
+            height: 100vh; /* 兼容老浏览器 */
+            height: 100dvh; /* 现代手机浏览器 */
+        }
+        
+        .card-enter {
+            animation: bounceIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        .card-exit {
+            animation: slideOutLeft 0.3s ease-in forwards;
+        }
+
+        .card-exit-right {
+            animation: slideOutRight 0.3s ease-in forwards;
+        }
+
+        @keyframes bounceIn {
+            0% { opacity: 0; transform: scale(0.8) translateY(20px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        @keyframes slideOutLeft {
+            0% { opacity: 1; transform: scale(1) translateX(0); }
+            100% { opacity: 0; transform: scale(0.9) translateX(-100%); }
+        }
+
+        @keyframes slideOutRight {
+            0% { opacity: 1; transform: scale(1) translateX(0); }
+            100% { opacity: 0; transform: scale(0.9) translateX(100%); }
+        }
+
+        /* 专门为点赞准备的弹性弹出动画 */
+        .thumb-pop {
+            animation: popInOut 3.5s ease-in-out forwards;
+        }
+
+        @keyframes popInOut {
+            0% { transform: scale(0) rotate(-15deg); opacity: 0; }
+            10% { transform: scale(1.3) rotate(10deg); opacity: 1; }
+            15% { transform: scale(1) rotate(0); opacity: 1; }
+            85% { transform: scale(1) rotate(0); opacity: 1; } /* 保持显示大约3秒 */
+            100% { transform: scale(0) rotate(-15deg); opacity: 0; }
+        }
+
+        /* 隐藏滚动条 */
+        ::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-100 via-purple-100 to-pink-100 w-full overflow-hidden text-gray-800">
+
+    <div class="app-container w-full max-w-md mx-auto flex flex-col items-center justify-between p-3 md:p-4 box-border">
+        
+        <!-- 头部：标题和单元选择 -->
+        <header class="text-center w-full flex-shrink-0 pt-2">
+            <h1 class="text-3xl md:text-4xl font-bold text-indigo-600 mb-2 md:mb-4 tracking-wider" style="font-family: 'ZCOOL KuaiLe', sans-serif;">🌟 英语趣味闪卡 🌟</h1>
+            
+            <div class="bg-white/60 backdrop-blur-md rounded-xl p-1 md:p-2 shadow-sm inline-block w-full max-w-[260px]">
+                <select id="unitSelect" class="w-full bg-white border-2 border-indigo-300 text-indigo-700 rounded-lg px-2 py-2 md:px-4 md:py-3 text-base md:text-lg font-bold outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-200 cursor-pointer transition-all shadow-inner">
+                    <option value="unit1">Unit 1 日常作息</option>
+                    <option value="unit2">Unit 2 学科与校园</option>
+                    <option value="unit3">Unit 3 职业与人物</option>
+                    <option value="unit4">Unit 4 乐器与音乐</option>
+                    <option value="unit5">Unit 5 形状与艺术</option>
+                    <option value="unit6">Unit 6 时间与活动</option>
+                    <option value="unit7">Unit 7 物质状态</option>
+                    <option value="unit8">Unit 8 礼貌用语</option>
+                </select>
+            </div>
+        </header>
+
+        <!-- 核心闪卡区域 (利用 flex-grow 自适应剩余空间) -->
+        <main class="flex-grow flex items-center justify-center relative w-full perspective-1000 py-4 max-h-[55vh]">
+            
+            <!-- 学习完成后的提示界面 (默认隐藏) -->
+            <div id="completionScreen" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-yellow-50 to-orange-100 rounded-[2rem] shadow-2xl border-4 border-yellow-300 p-6 md:p-8 text-center z-20 box-border h-full max-w-[320px] mx-auto">
+                <!-- 弹出的点赞动画容器 -->
+                <div id="thumbsUpAnimation" class="absolute -top-16 text-[100px] md:text-[130px] transform scale-0 opacity-0 z-50 drop-shadow-2xl">👍</div>
+                <h2 class="text-3xl md:text-5xl font-bold text-orange-500 drop-shadow-sm">太棒啦！</h2>
+            </div>
+
+            <!-- 单词卡片本体 -->
+            <div id="flashcard" class="bg-white w-full max-w-[300px] h-full max-h-[380px] rounded-[2rem] shadow-[0_12px_30px_-5px_rgba(0,0,0,0.15)] border-b-8 border-gray-200 flex flex-col items-center justify-center p-4 relative z-10 card-enter box-border overflow-hidden">
+                
+                <!-- 进度提示 -->
+                <div class="absolute top-3 right-4 text-xs md:text-sm font-bold text-gray-400 bg-gray-100 px-3 py-1 rounded-full">
+                    <span id="currentIndexDisplay">1</span> / <span id="totalCountDisplay">20</span>
+                </div>
+
+                <!-- 单词配图 (Emoji) -->
+                <div id="wordImage" class="text-6xl md:text-8xl mb-4 md:mb-6 drop-shadow-md transition-transform hover:scale-110 mt-4">🛏️</div>
+                
+                <!-- 英文单词 -->
+                <div id="englishWord" class="text-2xl md:text-3xl font-bold text-gray-800 text-center mb-2 leading-tight w-full break-words px-2">get up</div>
+                
+                <!-- 中文意思 -->
+                <div id="chineseMeaning" class="text-lg md:text-xl text-indigo-500 font-bold mb-2 text-center w-full break-words">起床</div>
+
+            </div>
+        </main>
+
+        <!-- 底部控制按钮 -->
+        <footer class="flex justify-center items-end gap-4 flex-shrink-0 w-full max-w-[380px] mx-auto px-2 pb-4 md:pb-6">
+            
+            <!-- 往前翻按钮 -->
+            <button id="prevBtn" class="flex flex-col items-center justify-center bg-gradient-to-b from-blue-400 to-blue-600 text-white w-16 h-16 md:w-20 md:h-20 rounded-2xl md:rounded-3xl shadow-[0_5px_0_#1e3a8a] active:shadow-[0_0px_0_#1e3a8a] active:translate-y-[5px] transition-all opacity-50 cursor-not-allowed">
+                <span class="text-2xl md:text-3xl mb-1 drop-shadow-sm">⏪</span>
+                <span class="font-bold text-[10px] md:text-xs tracking-wide">往前翻</span>
+            </button>
+
+            <!-- 听读音按钮 -->
+            <button id="listenBtn" class="flex flex-col items-center justify-center bg-gradient-to-b from-yellow-300 to-yellow-500 text-yellow-900 w-20 h-20 md:w-24 md:h-24 rounded-full shadow-[0_6px_0_#b48600] active:shadow-[0_0px_0_#b48600] active:translate-y-[6px] transition-all z-10 mx-2">
+                <span class="text-4xl md:text-5xl mb-1 drop-shadow-sm animate-pulse">🔊</span>
+                <span class="font-bold text-[11px] md:text-sm tracking-wide">听读音</span>
+            </button>
+
+            <!-- 我记住了按钮 (下一个) -->
+            <button id="nextBtn" class="flex flex-col items-center justify-center bg-gradient-to-b from-green-400 to-green-600 text-white w-16 h-16 md:w-20 md:h-20 rounded-2xl md:rounded-3xl shadow-[0_5px_0_#14532d] active:shadow-[0_0px_0_#14532d] active:translate-y-[5px] transition-all">
+                <span class="text-2xl md:text-3xl mb-1 drop-shadow-sm">⏭️</span>
+                <span class="font-bold text-[10px] md:text-xs tracking-wide">记住了</span>
+            </button>
+
+        </footer>
+    </div>
+
+    <script>
+        // 单词库数据：包含牛津上海版四年级下册全8单元单词
+        const vocabularyData = {
+            unit1: [
+                { en: "get up", zh: "起床", emoji: "🛏️" },
+                { en: "have breakfast", zh: "吃早餐", emoji: "🍳" },
+                { en: "go to school", zh: "上学", emoji: "🏫" },
+                { en: "have lunch", zh: "吃午餐", emoji: "🍱" },
+                { en: "go home", zh: "回家", emoji: "🏠" },
+                { en: "have dinner", zh: "吃晚餐", emoji: "🍲" },
+                { en: "go to bed", zh: "睡觉", emoji: "😴" },
+                { en: "daily", zh: "每日的；日常的", emoji: "📅" },
+                { en: "schedule", zh: "日程安排", emoji: "📋" },
+                { en: "at", zh: "在...", emoji: "📍" },
+                { en: "o'clock", zh: "...点钟", emoji: "🕛" },
+                { en: "half", zh: "一半/半小时", emoji: "🌗" },
+                { en: "little", zh: "年幼的", emoji: "👶" },
+                { en: "drink", zh: "喝；饮", emoji: "🥛" },
+                { en: "lesson", zh: "课", emoji: "📖" },
+                { en: "draw", zh: "画", emoji: "🎨" },
+                { en: "quarter", zh: "15分钟；一刻钟", emoji: "🕒" },
+                { en: "Miss", zh: "小姐", emoji: "👩" },
+                { en: "brush my teeth", zh: "刷牙", emoji: "🪥" },
+                { en: "wash my face", zh: "洗脸", emoji: "🧼" },
+                { en: "Good night, kids!", zh: "晚安，孩子们！", emoji: "🌙" }
+            ],
+            unit2: [
+                { en: "IT", zh: "信息技术", emoji: "💻" },
+                { en: "Science", zh: "科学", emoji: "🔬" },
+                { en: "club", zh: "俱乐部；社团", emoji: "🎪" },
+                { en: "student", zh: "学生", emoji: "🧑‍🎓" },
+                { en: "different", zh: "不同的", emoji: "🔀" },
+                { en: "subject", zh: "科目", emoji: "📚" },
+                { en: "class", zh: "课；班级", emoji: "👩‍🏫" },
+                { en: "pig", zh: "猪", emoji: "🐷" },
+                { en: "timetable", zh: "时间表", emoji: "🗓️" },
+                { en: "raise the national flag", zh: "升国旗", emoji: "🚩" },
+                { en: "work out", zh: "解决；算出", emoji: "✍️" },
+                { en: "after school", zh: "放学后", emoji: "🎒" },
+                { en: "put on a play", zh: "演出戏剧", emoji: "🎭" },
+                { en: "model plane", zh: "飞机模型", emoji: "✈️" },
+                { en: "Great!", zh: "太棒了！", emoji: "👍" },
+                { en: "Chinese", zh: "语文", emoji: "🇨🇳" },
+                { en: "Maths", zh: "数学", emoji: "🔢" },
+                { en: "English", zh: "英语", emoji: "🇬🇧" },
+                { en: "PE", zh: "体育", emoji: "🏃‍♂️" },
+                { en: "Music", zh: "音乐", emoji: "🎵" },
+                { en: "Art", zh: "美术", emoji: "🖌️" }
+            ],
+            unit3: [
+                { en: "firefighter", zh: "消防员", emoji: "🚒" },
+                { en: "police officer", zh: "警察", emoji: "👮" },
+                { en: "farmer", zh: "农夫；农民", emoji: "🧑‍🌾" },
+                { en: "teacher", zh: "老师", emoji: "🧑‍🏫" },
+                { en: "doctor", zh: "医生", emoji: "👨‍⚕️" },
+                { en: "bus driver", zh: "公交车司机", emoji: "🚌" },
+                { en: "fire", zh: "火", emoji: "🔥" },
+                { en: "sick", zh: "生病的", emoji: "🤒" },
+                { en: "soup", zh: "汤", emoji: "🥣" },
+                { en: "Mrs", zh: "夫人；太太", emoji: "👩" },
+                { en: "job", zh: "工作；职业", emoji: "💼" },
+                { en: "people", zh: "人；人们", emoji: "👥" },
+                { en: "know", zh: "知道", emoji: "🤔" },
+                { en: "dentist", zh: "牙医", emoji: "🦷" },
+                { en: "or", zh: "或；或者", emoji: "🤷" },
+                { en: "sweet", zh: "甜的", emoji: "🍬" },
+                { en: "check", zh: "检查", emoji: "✅" },
+                { en: "hospital", zh: "医院", emoji: "🏥" },
+                { en: "nurse", zh: "护士", emoji: "👩‍⚕️" },
+                { en: "put out fires", zh: "灭火", emoji: "🧯" },
+                { en: "look after", zh: "照顾；照料", emoji: "🤗" },
+                { en: "twice or three times", zh: "两次或三次", emoji: "2️⃣3️⃣" },
+                { en: "fill holes in teeth", zh: "补牙", emoji: "🛠️" },
+                { en: "pull bad teeth out", zh: "拔蛀牙", emoji: "🪝" }
+            ],
+            unit4: [
+                { en: "triangle", zh: "三角铁", emoji: "📐" },
+                { en: "violin", zh: "小提琴", emoji: "🎻" },
+                { en: "piano", zh: "钢琴", emoji: "🎹" },
+                { en: "guitar", zh: "吉他", emoji: "🎸" },
+                { en: "erhu", zh: "二胡", emoji: "🪕" },
+                { en: "flute", zh: "长笛", emoji: "🎷" },
+                { en: "pipa", zh: "琵琶", emoji: "🪕" },
+                { en: "drum", zh: "鼓", emoji: "🥁" },
+                { en: "woman", zh: "成年女子", emoji: "👩" },
+                { en: "concert", zh: "音乐会", emoji: "🎫" },
+                { en: "think", zh: "思考", emoji: "💭" },
+                { en: "clever", zh: "聪明的", emoji: "💡" },
+                { en: "idea", zh: "想法", emoji: "💡" },
+                { en: "jar", zh: "广口瓶", emoji: "🫙" },
+                { en: "them", zh: "他们", emoji: "👥" },
+                { en: "these", zh: "这些", emoji: "👉" },
+                { en: "bucket", zh: "桶", emoji: "🪣" },
+                { en: "pot", zh: "锅", emoji: "🥘" },
+                { en: "hit", zh: "打；击", emoji: "👊" },
+                { en: "beautiful", zh: "美妙的；漂亮的", emoji: "✨" },
+                { en: "clap", zh: "鼓掌", emoji: "👏" },
+                { en: "musical instrument", zh: "乐器", emoji: "🎺" }
+            ],
+            unit5: [
+                { en: "painting", zh: "绘画；画作", emoji: "🖼️" },
+                { en: "paper-cut", zh: "剪纸", emoji: "✂️" },
+                { en: "circle", zh: "圆形", emoji: "⭕" },
+                { en: "triangle", zh: "三角形", emoji: "🔺" },
+                { en: "square", zh: "正方形", emoji: "🟦" },
+                { en: "star", zh: "星星", emoji: "⭐" },
+                { en: "rectangle", zh: "长方形", emoji: "▭" },
+                { en: "clock", zh: "钟", emoji: "🕰️" },
+                { en: "shape", zh: "形状", emoji: "💠" },
+                { en: "side", zh: "边", emoji: "➖" },
+                { en: "corner", zh: "角", emoji: "📐" },
+                { en: "ask", zh: "问", emoji: "❓" },
+                { en: "tiger", zh: "老虎", emoji: "🐅" },
+                { en: "say", zh: "说", emoji: "🗣️" }
+            ],
+            unit6: [
+                { en: "day", zh: "白天", emoji: "☀️" },
+                { en: "night", zh: "夜晚", emoji: "🌙" },
+                { en: "hour", zh: "小时", emoji: "⏳" },
+                { en: "minute", zh: "分钟", emoji: "⏱️" },
+                { en: "second", zh: "秒", emoji: "⏲️" },
+                { en: "month", zh: "月份", emoji: "📅" },
+                { en: "year", zh: "年", emoji: "🗓️" },
+                { en: "measure", zh: "测量", emoji: "📏" },
+                { en: "question", zh: "问题", emoji: "❓" },
+                { en: "around", zh: "围绕", emoji: "🔄" },
+                { en: "exercise", zh: "运动", emoji: "🏃‍♀️" },
+                { en: "get ready", zh: "准备好", emoji: "💪" },
+                { en: "at the same time", zh: "同时", emoji: "🤝" },
+                { en: "What time is it?", zh: "几点了？", emoji: "⌚" }
+            ],
+            unit7: [
+                { en: "liquid", zh: "液体", emoji: "💧" },
+                { en: "solid", zh: "固体", emoji: "🧊" },
+                { en: "gas", zh: "气体", emoji: "💨" },
+                { en: "sugar", zh: "食糖", emoji: "🧂" },
+                { en: "salt", zh: "食盐", emoji: "🧂" },
+                { en: "cream", zh: "奶油", emoji: "🧁" },
+                { en: "melt", zh: "融化", emoji: "🫠" },
+                { en: "steam", zh: "水蒸气", emoji: "♨️" },
+                { en: "heat", zh: "加热", emoji: "🌡️" },
+                { en: "hungry", zh: "感到饿的", emoji: "🤤" },
+                { en: "party", zh: "聚会；派对", emoji: "🎉" },
+                { en: "ice cream", zh: "冰淇淋", emoji: "🍦" },
+                { en: "freezer", zh: "冰柜", emoji: "🧊" },
+                { en: "door", zh: "门", emoji: "🚪" },
+                { en: "open", zh: "开着的", emoji: "👐" },
+                { en: "plastic", zh: "塑料的", emoji: "🥤" },
+                { en: "mix", zh: "混合", emoji: "🌪️" },
+                { en: "put", zh: "放", emoji: "👇" },
+                { en: "mixture", zh: "混合物", emoji: "🥣" },
+                { en: "chocolate", zh: "巧克力", emoji: "🍫" },
+                { en: "shake", zh: "摇动", emoji: "🪇" },
+                { en: "freeze", zh: "结冰", emoji: "🥶" },
+                { en: "Sure!", zh: "当然！", emoji: "👌" },
+                { en: "Don't worry!", zh: "别担心！", emoji: "😌" },
+                { en: "Done!", zh: "做好了！", emoji: "✅" }
+            ],
+            unit8: [
+                { en: "polite", zh: "有礼貌的", emoji: "🙇" },
+                { en: "take turns", zh: "轮流", emoji: "🔄" },
+                { en: "knock", zh: "敲击", emoji: "✊" },
+                { en: "ox", zh: "公牛", emoji: "🐂" },
+                { en: "until", zh: "直到...", emoji: "⏳" },
+                { en: "someone", zh: "某人", emoji: "👤" },
+                { en: "invite", zh: "邀请", emoji: "✉️" },
+                { en: "behind", zh: "在...之后", emoji: "🔙" },
+                { en: "maybe", zh: "大概，可能", emoji: "🤷" },
+                { en: "cry", zh: "哭泣", emoji: "😢" },
+                { en: "kind", zh: "友善的", emoji: "🥰" },
+                { en: "honey", zh: "蜂蜜", emoji: "🍯" },
+                { en: "joke", zh: "笑话", emoji: "😆" },
+                { en: "whatever", zh: "无论什么", emoji: "🤷‍♂️" },
+                { en: "another", zh: "另一个", emoji: "➕" },
+                { en: "helpful", zh: "愿意帮忙的", emoji: "🤝" },
+                { en: "way", zh: "方法；方式", emoji: "🛣️" },
+                { en: "May I come in?", zh: "我可以进来吗？", emoji: "🚪" }
+            ]
+        };
+
+        // 状态变量
+        let currentUnitKey = "unit1";
+        let wordsList = [];
+        let currentIndex = 0;
+        let isAudioUnlocked = false; // 用于跟踪音频是否已在手机上解锁
+
+        // 获取DOM元素
+        const unitSelect = document.getElementById('unitSelect');
+        const flashcard = document.getElementById('flashcard');
+        const completionScreen = document.getElementById('completionScreen');
+        const wordImage = document.getElementById('wordImage');
+        const englishWord = document.getElementById('englishWord');
+        const chineseMeaning = document.getElementById('chineseMeaning');
+        const currentIndexDisplay = document.getElementById('currentIndexDisplay');
+        const totalCountDisplay = document.getElementById('totalCountDisplay');
+        
+        const prevBtn = document.getElementById('prevBtn');
+        const listenBtn = document.getElementById('listenBtn');
+        const nextBtn = document.getElementById('nextBtn');
+
+        // 音频解锁器 (针对微信和鸿蒙系统的保护机制)
+        function unlockAudioEngine() {
+            if (!isAudioUnlocked && 'speechSynthesis' in window) {
+                const silentUtterance = new SpeechSynthesisUtterance('');
+                silentUtterance.volume = 0; // 静音
+                window.speechSynthesis.speak(silentUtterance);
+                isAudioUnlocked = true;
+                // 解锁后移除监听器
+                document.removeEventListener('touchstart', unlockAudioEngine);
+                document.removeEventListener('click', unlockAudioEngine);
+            }
+        }
+
+        // 初始化应用
+        function initApp() {
+            loadUnitData(unitSelect.value);
+            
+            // 绑定事件监听器
+            unitSelect.addEventListener('change', (e) => {
+                loadUnitData(e.target.value);
+            });
+            
+            // 绑定全屏触摸事件以解锁音频
+            document.addEventListener('touchstart', unlockAudioEngine, { once: true });
+            document.addEventListener('click', unlockAudioEngine, { once: true });
+            
+            prevBtn.addEventListener('click', handlePrevWord);
+            listenBtn.addEventListener('click', playPronunciation);
+            nextBtn.addEventListener('click', handleNextWord);
+        }
+
+        // 加载指定单元的数据
+        function loadUnitData(unitKey) {
+            currentUnitKey = unitKey;
+            wordsList = [...vocabularyData[unitKey]]; // 复制数组
+            currentIndex = 0;
+            
+            // 隐藏完成界面，显示卡片界面
+            completionScreen.classList.add('hidden');
+            flashcard.classList.remove('hidden');
+            
+            // 恢复所有按钮可用状态
+            nextBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            listenBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            
+            updateCardUI();
+        }
+
+        // 更新卡片内容展示
+        function updateCardUI() {
+            if (currentIndex >= wordsList.length) {
+                showCompletionScreen();
+                return;
+            }
+
+            // 确保从完成界面回来时，恢复卡片显示和按钮状态
+            completionScreen.classList.add('hidden');
+            flashcard.classList.remove('hidden');
+            nextBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            listenBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+
+            // 更新上一个按钮状态（在第一页时变成灰色不可点击状态）
+            if (currentIndex === 0) {
+                prevBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            } else {
+                prevBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+
+            const currentWord = wordsList[currentIndex];
+            
+            // 移除所有退出动画，添加进入动画以刷新卡片
+            flashcard.classList.remove('card-exit', 'card-exit-right', 'card-enter');
+            // 触发重绘以重新应用动画
+            void flashcard.offsetWidth; 
+            flashcard.classList.add('card-enter');
+
+            wordImage.textContent = currentWord.emoji;
+            englishWord.textContent = currentWord.en;
+            chineseMeaning.textContent = currentWord.zh;
+            
+            currentIndexDisplay.textContent = currentIndex + 1;
+            totalCountDisplay.textContent = wordsList.length;
+        }
+
+        // 播放英文读音
+        function playPronunciation() {
+            if (currentIndex >= wordsList.length) return;
+            
+            const currentWordText = wordsList[currentIndex].en;
+            
+            // 使用浏览器内置的 Web Speech API
+            if ('speechSynthesis' in window) {
+                // 强制解锁（作为双重保险）
+                if (!isAudioUnlocked) unlockAudioEngine();
+                
+                // 取消当前可能正在播放的语音
+                window.speechSynthesis.cancel();
+                
+                const utterance = new SpeechSynthesisUtterance(currentWordText);
+                utterance.lang = 'en-US'; // 使用美式英语发音
+                utterance.rate = 0.85;    // 语速稍微调慢
+                utterance.pitch = 1.1;    // 音调稍微调高一点
+                
+                // 针对部分微信浏览器的特殊处理，确保触发
+                setTimeout(() => {
+                    window.speechSynthesis.speak(utterance);
+                }, 50);
+                
+            } else {
+                alert("抱歉，您的手机浏览器暂不支持语音合成功能，请尝试用其他浏览器打开。");
+            }
+        }
+
+        // 处理点击"往前翻"按钮
+        function handlePrevWord() {
+            if (currentIndex <= 0) return;
+
+            // 如果当前在完成界面，直接退回卡片刷新，不需要滑出动画
+            if (currentIndex >= wordsList.length) {
+                currentIndex--;
+                updateCardUI();
+                return;
+            }
+
+            // 添加退出动画(向右滑动，表示往回看)
+            flashcard.classList.remove('card-enter', 'card-exit');
+            flashcard.classList.add('card-exit-right');
+
+            // 动画完成后(0.3s)切换到上一个单词
+            setTimeout(() => {
+                currentIndex--;
+                updateCardUI();
+            }, 300);
+        }
+
+        // 处理点击"记住了"按钮
+        function handleNextWord() {
+            if (currentIndex >= wordsList.length) return;
+
+            // 添加退出动画(向左滑动，表示进入下一个)
+            flashcard.classList.remove('card-enter', 'card-exit-right');
+            flashcard.classList.add('card-exit');
+
+            // 动画完成后(0.3s)切换到下一个单词
+            setTimeout(() => {
+                currentIndex++;
+                updateCardUI();
+            }, 300);
+        }
+
+        // 显示完成界面
+        function showCompletionScreen() {
+            flashcard.classList.add('hidden');
+            completionScreen.classList.remove('hidden');
+            
+            // 禁用听读音和下一个按钮，保持往前翻可用
+            nextBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            listenBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            prevBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            
+            // 触发弹出的点赞特效
+            const thumbsUp = document.getElementById('thumbsUpAnimation');
+            thumbsUp.classList.remove('thumb-pop');
+            void thumbsUp.offsetWidth; // 触发重绘以重启该元素的动画
+            thumbsUp.classList.add('thumb-pop');
+        }
+
+        // 启动应用
+        window.addEventListener('DOMContentLoaded', initApp);
+
+    </script>
+</body>
+</html>
